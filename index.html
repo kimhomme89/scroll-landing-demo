@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>바로봄 - 리뉴얼 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root { --red:#FF3B2F; --yel:#F5C24B; --ink:#191D21; --beige:#E3CFB1; --paper:#F7F3EC; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { background:var(--ink); color:#fff; font-family:'Pretendard', sans-serif; word-break:keep-all; }
+  body { overflow-x:hidden; }
+  .nav { position:fixed; inset:0 0 auto 0; z-index:50; background:rgba(25,29,33,.55); backdrop-filter:blur(10px); display:flex; justify-content:space-between; align-items:center; padding:20px clamp(18px,4vw,44px); }
+  .logo { font-weight:800; font-size:22px; letter-spacing:-.02em; }
+  .logo b { color:var(--red); }
+  .nav a { color:#fff; text-decoration:none; font-size:13px; font-weight:600; border:1px solid rgba(255,255,255,.4); padding:8px 16px; border-radius:99px; }
+  .progress { position:fixed; left:0; top:0; height:3px; width:100%; transform-origin:0 50%; transform:scaleX(0); background:var(--red); z-index:60; }
+
+  /* 1. 흐릿 -> 렌즈 -> 선명 */
+  .stage { position:relative; height:100vh; overflow:hidden; }
+  .layer { position:absolute; inset:0; }
+  .layer img { width:100%; height:100%; object-fit:cover; object-position:62% 50%; }
+  #blurImg img { filter:blur(16px) brightness(.45) saturate(.6); transform:scale(1.08); }
+  #sharp { clip-path:circle(0% at 57% 56%); }
+  #sharp::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg, rgba(25,29,33,.92) 0%, rgba(25,29,33,.55) 40%, rgba(25,29,33,0) 65%); opacity:0; transition:opacity .6s ease; }
+  #sharp.dim::after { opacity:1; }
+  #lensRing { position:absolute; left:57%; top:56%; width:0; height:0; border-radius:50%; border:2px solid var(--yel);
+              transform:translate(-50%,-50%); box-shadow:0 0 0 9999px rgba(0,0,0,0), 0 0 40px rgba(245,194,75,.4); pointer-events:none; }
+
+  .noise { position:absolute; inset:0; pointer-events:none; }
+  .noise span { position:absolute; font-weight:700; color:rgba(255,255,255,.75); white-space:nowrap; filter:blur(1.5px);
+                font-size:clamp(12px,1.4vw,20px); animation:float 6s ease-in-out infinite alternate; }
+  .noise span.big { font-size:clamp(18px,2.4vw,34px); color:rgba(255,255,255,.55); }
+  .noise span.q { color:var(--red); }
+  @keyframes float { from { transform:translate(0,0) } to { transform:translate(10px,-14px) } }
+
+  .hero1 { position:absolute; left:clamp(20px,7vw,110px); top:50%; transform:translateY(-50%); z-index:5; max-width:620px; }
+  .hero1 small { display:inline-block; background:var(--red); color:#fff; font-weight:700; font-size:12px; padding:6px 12px; border-radius:4px; letter-spacing:.05em; }
+  .hero1 h1 { font-size:clamp(34px,6vw,84px); line-height:1.12; font-weight:800; letter-spacing:-.03em; margin-top:18px; }
+  .hero1 h1 em { font-style:normal; filter:blur(3px); color:rgba(255,255,255,.75); }
+  .hint { position:absolute; bottom:28px; left:50%; transform:translateX(-50%); font-size:12px; letter-spacing:.3em; opacity:.7; z-index:5; }
+
+  .board { position:absolute; left:clamp(20px,7vw,110px); top:50%; transform:translateY(-50%); z-index:6; width:min(440px, 86vw); opacity:0;
+           background:rgba(247,243,236,.97); color:var(--ink); border-radius:18px; padding:26px 26px 22px; box-shadow:0 30px 80px rgba(0,0,0,.5); }
+  .board .t { display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:18px; }
+  .board .t i { font-style:normal; font-size:11px; font-weight:600; color:#8A939C; border:1px solid #d9ccb8; padding:3px 8px; border-radius:99px; }
+  .row { margin-top:18px; }
+  .row .l { display:flex; justify-content:space-between; font-size:14px; font-weight:600; color:#444; }
+  .row .l b { color:var(--ink); font-size:16px; }
+  .bar { height:10px; border-radius:6px; background:#E9E1D3; margin-top:8px; overflow:hidden; }
+  .bar span { display:block; height:100%; width:0; border-radius:6px; background:var(--ink); }
+  .row.cut .bar span { background:var(--red); }
+  .row.keep .bar span { background:var(--yel); }
+  .board .foot { margin-top:18px; font-size:12px; color:#8A939C; }
+
+  .hero2 { position:absolute; left:clamp(20px,7vw,110px); bottom:12vh; z-index:7; opacity:0; }
+  .hero2 h2 { font-size:clamp(34px,5.6vw,76px); font-weight:800; letter-spacing:-.03em; line-height:1.12; }
+  .hero2 h2 b { color:var(--yel); }
+
+  /* 2. 세 단계, 겹쳐 쌓이는 카드 */
+  .steps { background:var(--paper); color:var(--ink); padding:16vh clamp(20px,7vw,110px) 10vh; }
+  .steps > h3 { font-size:clamp(28px,4.4vw,56px); font-weight:800; letter-spacing:-.03em; margin-bottom:8vh; }
+  .card { position:sticky; top:14vh; min-height:56vh; border-radius:24px; padding:clamp(26px,4vw,56px); margin-bottom:8vh;
+          display:grid; grid-template-columns:auto 1fr; gap:clamp(18px,4vw,60px); align-items:center; transform-origin:50% 0; box-shadow:0 -20px 50px rgba(0,0,0,.18); }
+  .card:nth-of-type(1) { background:var(--ink); color:#fff; }
+  .card:nth-of-type(2) { background:var(--yel); color:var(--ink); }
+  .card:nth-of-type(3) { background:var(--red); color:#fff; }
+  .card .n { font-size:clamp(70px,12vw,180px); font-weight:900; line-height:.9; letter-spacing:-.05em; opacity:.95; }
+  .card h4 { font-size:clamp(24px,3.4vw,44px); font-weight:800; letter-spacing:-.02em; }
+  .card p { margin-top:14px; font-size:clamp(15px,1.4vw,18px); line-height:1.8; opacity:.9; max-width:560px; }
+  .card ul { margin-top:18px; list-style:none; display:flex; flex-wrap:wrap; gap:8px; }
+  .card li { font-size:13px; font-weight:700; padding:7px 12px; border-radius:99px; border:1.5px solid currentColor; opacity:.85; }
+
+  /* 3. 채널 흐름 띠 */
+  .marquee { background:var(--ink); padding:9vh 0; overflow:hidden; border-top:1px solid #2a2f35; border-bottom:1px solid #2a2f35; }
+  .track { display:flex; gap:60px; white-space:nowrap; font-size:clamp(40px,8vw,120px); font-weight:900; letter-spacing:-.04em; width:max-content; }
+  .track span.o { color:transparent; -webkit-text-stroke:2px #5a636c; }
+  .track span.r { color:var(--red); }
+
+  /* 4. 숫자 */
+  .years { min-height:90vh; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; background:var(--ink); }
+  .years .num { font-size:clamp(120px,26vw,360px); font-weight:900; line-height:.85; letter-spacing:-.06em;
+                background:linear-gradient(180deg, #fff 30%, #5a636c); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .years .num em { font-style:normal; font-size:.28em; -webkit-text-fill-color:var(--yel); }
+  .years p { margin-top:22px; font-size:clamp(16px,1.8vw,22px); opacity:.85; line-height:1.7; }
+
+  /* 5. 마지막 */
+  .cta { position:relative; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; overflow:hidden; padding:0 20px; }
+  .cta .bg { position:absolute; inset:0; }
+  .cta .bg img { width:100%; height:100%; object-fit:cover; object-position:62% 50%; filter:brightness(.35); }
+  .cta h3 { position:relative; font-size:clamp(32px,6vw,80px); font-weight:800; line-height:1.15; letter-spacing:-.03em; }
+  .cta h3 b { color:var(--yel); }
+  .cta a { position:relative; margin-top:36px; background:var(--red); color:#fff; text-decoration:none; font-weight:800; padding:18px 40px; border-radius:99px; font-size:16px; }
+  .cta .note { position:absolute; bottom:20px; font-size:11px; opacity:.5; }
+
+  @media (max-width: 720px) {
+    .layer img, .cta .bg img { object-position:70% 50%; }
+    .card { grid-template-columns:1fr; top:10vh; }
+    .board { top:auto; bottom:18vh; transform:none; }
+    .hero2 { bottom:8vh; }
+  }
+</style>
+</head>
+<body>
+<div class="progress"></div>
+<header class="nav"><div class="logo">바로<b>봄</b></div><a href="#cta">상담 신청</a></header>
+
+<section class="stage" id="stage">
+  <div class="layer" id="blurImg"><img src="img/owner.jpg" alt=""></div>
+  <div class="noise" id="noise"></div>
+  <div class="layer" id="sharp"><img src="img/owner.jpg" alt=""></div>
+  <div id="lensRing"></div>
+
+  <div class="hero1" id="hero1">
+    <small>광고 운영 대행</small>
+    <h1>광고비,<br><em>어디로 가는지</em><br>보이세요?</h1>
+  </div>
+  <div class="hint" id="hint">SCROLL</div>
+
+  <div class="board" id="board">
+    <div class="t">이번 주 광고비 <i>예시 화면</i></div>
+    <div class="row keep"><div class="l">구매로 이어진 곳 <b>살린다</b></div><div class="bar"><span data-w="72"></span></div></div>
+    <div class="row cut"><div class="l">클릭만 먹는 키워드 <b>끈다</b></div><div class="bar"><span data-w="38"></span></div></div>
+    <div class="row"><div class="l">아직 모르는 곳 <b>재 본다</b></div><div class="bar"><span data-w="20"></span></div></div>
+    <div class="foot">매주 이 한 장으로 정리해 드립니다</div>
+  </div>
+
+  <div class="hero2" id="hero2"><h2>흐릿하던 광고비,<br><b>바로 봅니다.</b></h2></div>
+</section>
+
+<section class="steps">
+  <h3>바로봄이 하는 일은<br>세 가지입니다</h3>
+  <div class="card"><div class="n">01</div><div><h4>계정부터 뜯어봅니다</h4><p>세팅, 추적 코드, 새는 키워드. 광고를 더 하기 전에 지금 돈이 어디서 새는지 먼저 찾습니다.</p><ul><li>추적 점검</li><li>낭비 키워드</li><li>세팅 오류</li></ul></div></div>
+  <div class="card"><div class="n">02</div><div><h4>숫자를 한 장으로</h4><p>채널마다 다른 화면을 사장님이 볼 필요는 없습니다. 어디서 들어와 얼마 쓰고 얼마 남았는지, 한 장으로 드립니다.</p><ul><li>주간 리포트</li><li>채널 통합</li></ul></div></div>
+  <div class="card"><div class="n">03</div><div><h4>끄고, 켜고, 옮깁니다</h4><p>안 되는 건 기준대로 끄고, 되는 곳으로 예산을 옮깁니다. 감이 아니라 정해 둔 숫자로 움직입니다.</p><ul><li>소재 교체</li><li>예산 재배치</li><li>입찰 조정</li></ul></div></div>
+</section>
+
+<section class="marquee"><div class="track" id="track">
+  <span>네이버 검색광고</span><span class="o">메타</span><span class="r">구글</span><span>네이버 검색광고</span><span class="o">메타</span><span class="r">구글</span>
+</div></section>
+
+<section class="years">
+  <div class="num"><span data-to="9">0</span><em>년차</em></div>
+  <p>광고 운영만 해 온 시간.<br>사장님 돈을 내 돈처럼 봅니다.</p>
+</section>
+
+<section class="cta" id="cta">
+  <div class="bg"><img src="img/owner.jpg" alt=""></div>
+  <h3>내 광고비,<br><b>이제 바로 보세요</b></h3>
+  <a href="#">상담 신청하기</a>
+  <div class="note">바로봄 웹페이지 리뉴얼 시안 (실제 사이트 아님)</div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script>
+gsap.registerPlugin(ScrollTrigger);
+// 렌즈 중심 = 사진 속 휴대폰 위치(가로 56.6%, 세로 55.7%)를 화면 좌표로 환산 (object-fit cover + object-position 반영)
+const W = innerWidth, H = innerHeight, sc = Math.max(W / 1536, H / 1024), dw = 1536 * sc, dh = 1024 * sc;
+const LX = (((W - dw) * (W > 720 ? .62 : .70)) + .566 * dw) / W * 100, LY = (((H - dh) * .5) + .557 * dh) / H * 100;
+document.getElementById('sharp').style.clipPath = 'circle(0% at ' + LX + '% ' + LY + '%)';
+Object.assign(document.getElementById('lensRing').style, { left: LX + '%', top: LY + '%' });
+const lenis = new Lenis({ lerp: 0.08 }); window.lenis = lenis;
+lenis.on('scroll', ScrollTrigger.update);
+gsap.ticker.add(t => lenis.raf(t * 1000));
+gsap.ticker.lagSmoothing(0);
+
+gsap.to('.progress', { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: true } });
+
+// 광고 용어가 흐릿하게 떠다니는 화면
+const words = ['CPC 1,240원','노출 38,201','클릭률 0.8%','ROAS?','전환 0','리타겟','키워드 412개','CPM','광고비 1,870,000','이게 맞나...','품질지수','입찰가','도달','빈도 4.2','어디서 샀지?','장바구니','이탈률'];
+const noise = document.getElementById('noise');
+words.forEach((w, i) => {
+  const s = document.createElement('span');
+  s.textContent = w;
+  if (i % 4 === 0) s.className = 'big';
+  if (w.includes('?') || w.includes('...')) s.classList.add('q');
+  // 왼쪽 큰 제목과 겹치지 않게: 넓은 화면은 오른쪽 60%, 좁은 화면은 위쪽 띠에만 흩뿌림
+  const wide = innerWidth > 720;
+  s.style.left = (wide ? 40 + Math.random() * 55 : 4 + Math.random() * 70) + '%';
+  s.style.top = (wide ? 8 + Math.random() * 82 : 8 + Math.random() * 22) + '%';
+  s.style.animationDelay = (-Math.random() * 6) + 's';
+  noise.appendChild(s);
+});
+
+gsap.from('#hero1 > *', { y: 40, opacity: 0, duration: 1.2, stagger: .15, ease: 'power3.out' });
+
+// 1. 렌즈가 열리며 선명해짐 -> 숫자 정리판
+const tl = gsap.timeline({ scrollTrigger: { trigger: '#stage', start: 'top top', end: '+=450%', scrub: 1, pin: true } });
+tl.to('#hint', { opacity: 0, duration: .2 }, 0)
+  .to('#lensRing', { width: '22vmin', height: '22vmin', duration: .8, ease: 'power2.out' }, 0.1)
+  .to('#sharp', { clipPath: () => 'circle(11vmin at ' + LX + '% ' + LY + '%)', duration: .8, ease: 'power2.out' }, 0.1)
+  .to('#hero1', { opacity: 0, x: -40, duration: .5 }, 0.6)
+  // 떠다니던 숫자가 렌즈 쪽으로 빨려 들어감
+  .to('#noise span', { left: () => LX + '%', top: () => LY + '%', opacity: 0, scale: .3, duration: 1, stagger: { each: .02, from: 'random' }, ease: 'power2.in' }, 0.9)
+  // 렌즈가 화면 전체로
+  .to('#lensRing', { width: '260vmax', height: '260vmax', opacity: 0, duration: 1.2, ease: 'power2.in' }, 1.9)
+  .to('#sharp', { clipPath: () => 'circle(150% at ' + LX + '% ' + LY + '%)', duration: 1.2, ease: 'power2.in' }, 1.9)
+  .fromTo('#board', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .5, ease: 'power3.out' }, 3.0)
+  .to('#board .bar span', { width: (i, el) => el.dataset.w + '%', duration: .8, stagger: .15, ease: 'power3.out' }, 3.2)
+  .to('#board', { opacity: 0, y: -30, duration: .4 }, 4.4)
+  .fromTo('#hero2', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .5, ease: 'power3.out' }, 4.6)
+  .to({}, { duration: .6 });
+
+// 렌즈가 다 열리면 왼쪽을 어둡게 해서 글이 읽히게
+ScrollTrigger.create({ trigger: '#stage', start: 'top top', end: '+=450%',
+  onUpdate: s => document.getElementById('sharp').classList.toggle('dim', s.progress > .5) });
+
+// 2. 카드가 겹쳐 쌓이면서 앞 카드가 살짝 작아짐
+gsap.utils.toArray('.card').forEach((c, i, all) => {
+  if (i === all.length - 1) return;
+  gsap.to(c, { scale: .93, ease: 'none',
+    scrollTrigger: { trigger: all[i + 1], start: 'top 85%', end: 'top 14%', scrub: true } });
+});
+gsap.utils.toArray('.card').forEach(c => gsap.from(c.querySelectorAll('h4, p, li'), { y: 30, opacity: 0, duration: .8, stagger: .06, ease: 'power3.out',
+  scrollTrigger: { trigger: c, start: 'top 75%' } }));
+
+// 3. 채널 띠가 스크롤 방향으로 흐름
+gsap.to('#track', { xPercent: -50, ease: 'none', scrollTrigger: { trigger: '.marquee', start: 'top bottom', end: 'bottom top', scrub: 1 } });
+
+// 4. 숫자 올라가기
+document.querySelectorAll('[data-to]').forEach(el => {
+  const o = { v: 0 };
+  gsap.to(o, { v: +el.dataset.to, duration: 1.6, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 80%' },
+    onUpdate: () => el.textContent = Math.round(o.v) });
+});
+
+// 5. 마지막
+gsap.fromTo('.cta .bg img', { scale: 1.3, filter: 'brightness(.35) blur(12px)' }, { scale: 1, filter: 'brightness(.35) blur(0px)', ease: 'none',
+  scrollTrigger: { trigger: '.cta', start: 'top bottom', end: 'center center', scrub: 1 } });
+gsap.from('.cta h3, .cta a', { y: 50, opacity: 0, duration: 1, stagger: .2, scrollTrigger: { trigger: '.cta', start: 'top 50%' } });
+</script>
+</body>
+</html>
